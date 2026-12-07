@@ -28,6 +28,8 @@ Steps:
 3. Copy `settings.example.json` to `settings.json`, then set `data_root` (where your data goes) and `dlc_python` (the `python.exe` of the DeepLabCut environment).
 4. Run `python app.py` and open http://127.0.0.1:8765, or use `desktop_app.pyw` for the desktop window.
 
+> **Auto-labelling fails with `[WinError 4551] An Application Control policy has blocked this file`?** Windows Smart App Control is blocking the DeepLabCut environment's Python. See **[SMART_APP_CONTROL.md](SMART_APP_CONTROL.md)** for how to recognise it and how to get it running.
+
 The model was trained on the 3840×2160 corridor side camera of the Harvard Bionics Lab rig (see **Limits**). Other setups will need their own model: train one with DeepLabCut on the same five joints and point `model` at it.
 
 ## GPU
