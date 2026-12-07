@@ -26,6 +26,8 @@ On Windows 11, **Smart App Control** (SAC) can stop Bionics Lab Cut's auto-label
 
 The app runs DeepLabCut in its own conda environment (`settings.json → dlc_python`). Conda's `python.exe` is **not digitally signed**. SAC allows unsigned programs only if Microsoft's cloud service considers them "known safe". That verdict can change without warning: the same environment worked on one day and was blocked a few days later, with nothing changed on the computer.
 
+The block can also be **intermittent**: on one batch the same `python.exe` was refused for two recordings and allowed for the others seconds later. The app therefore retries a refused start automatically (7 tries over about 8 minutes, shown on the recording) and only fails the recording if Windows keeps refusing. If it still fails, use one of the fixes below.
+
 So the problem isn't in Bionics Lab Cut or in the model. Windows is refusing to start that one program.
 
 Related: copying ("cloning") a conda environment makes this worse. Copied `.pyd`/`.dll` files are blocked too, so don't clone the DeepLabCut environment; create it fresh.

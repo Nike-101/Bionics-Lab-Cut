@@ -18,6 +18,10 @@ _lock = threading.Lock()
 _running = set()          # (kind, target) of running jobs
 
 
+class Cancelled(Exception):
+    """Raised from a job's progress callback once the job has been asked to stop."""
+
+
 class Q:
     def __init__(self, name, workers=1):
         self.name, self.q = name, queue.Queue()
@@ -43,11 +47,19 @@ class Q:
                     _running.discard(key)
 
     def run(self, job, fn):
+        def progress(f, m=""):
+            if job.get("cancel"):                      # stop_under() asked this job to stop
+                raise Cancelled()
+            job.update(progress=round(float(f), 4), message=m)
         try:
-            res = fn(lambda f, m="": job.update(progress=round(float(f), 4), message=m))
+            res = fn(progress)
+            if job.get("cancel"):
+                raise Cancelled()
             job.update(status="done", progress=1, message="finished", result=res if isinstance(res, (dict, list, str)) else None)
             for nxt in job.get("then", []):
                 nxt()
+        except Cancelled:
+            job.update(status="cancelled", message="stopped")
         except Exception as e:
             job.update(status="error", message=str(e), trace=traceback.format_exc()[-3000:])
             if job.get("on_error"):
@@ -81,8 +93,27 @@ def public():
     return sorted(out, key=lambda j: -j["id"])
 
 
-def active(target):
-    return [j for j in JOBS.values() if j["target"] == target and j["status"] in ("queued", "running")]
+def active(target, kinds=None):
+    return [j for j in JOBS.values() if j["target"] == target and j["status"] in ("queued", "running")
+            and (kinds is None or j["kind"] in kinds)]
+
+
+def stop_under(prefix, timeout=60):
+    """Stop every job on a recording / subject / experiment (prefix = its path relative to the data root),
+    so it can be deleted without waiting: queued jobs are dropped, running ones stop their worker process."""
+    p = prefix.rstrip("/") + "/"
+    mine = lambda j: (j["target"] + "/").startswith(p)
+    with _lock:
+        for j in JOBS.values():
+            if mine(j) and j["status"] == "queued":
+                j.update(status="cancelled", message="stopped", ended=time.time())
+            elif mine(j) and j["status"] == "running":
+                j["cancel"] = True
+    t0 = time.time()
+    while any(mine(j) and j["status"] == "running" for j in list(JOBS.values())):
+        if time.time() - t0 > timeout:
+            raise ValueError("a job on it did not stop in time - try again in a moment")
+        time.sleep(0.3)
 
 
 # ------------------------------------------------------------------ pipeline steps
@@ -112,15 +143,20 @@ def in_process(kind, d, progress):
     err = []
     threading.Thread(target=lambda: err.extend(p.stderr.read().decode(errors="replace").splitlines()), daemon=True).start()
     st = {}
-    while True:
-        done = p.poll() is not None
-        try:
-            st = json.loads(pf.read_text(encoding="utf-8")); progress(min(st["frac"], .999), st["msg"])
-        except (ValueError, KeyError, OSError):
-            pass
-        if done:
-            break
-        time.sleep(1)
+    try:
+        while True:
+            done = p.poll() is not None
+            try:
+                st = json.loads(pf.read_text(encoding="utf-8"))
+            except (ValueError, KeyError, OSError):
+                pass
+            progress(min(st.get("frac", 0), .999), st.get("msg", "starting"))   # raises Cancelled when stopped
+            if done:
+                break
+            time.sleep(1)
+    except BaseException:
+        p.kill(); p.wait()
+        raise
     time.sleep(0.2)
     if p.returncode:
         raise RuntimeError(" | ".join([l for l in err if l.strip()][-3:]) or f"worker exited with code {p.returncode}")
@@ -140,9 +176,34 @@ def submit_render(d):
                   on_error=lambda e: core.set_status(d, error=f"drawing: {e}"))
 
 
+BLOCKED = 4551          # Windows: "An Application Control policy has blocked this file" (Smart App Control)
+BLOCK_WAITS = (5, 15, 30, 60, 120, 240)
+
+
+def launch_retrying(cmd, lf, d, progress):
+    """Start the DeepLabCut worker. Smart App Control sometimes refuses the (unsigned) conda python for a
+    moment and lets the very same file run seconds later, so a refusal is retried after a short wait
+    instead of failing the recording. A permanent block still fails after the last try (~8 minutes)."""
+    for i, wait in enumerate((0,) + BLOCK_WAITS):
+        if wait:
+            progress(0, f"Windows Smart App Control refused to start DeepLabCut; trying again in {wait} s "
+                        f"(attempt {i + 1} of {len(BLOCK_WAITS) + 1})")
+            time.sleep(wait)
+        try:
+            return subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT,
+                                    creationflags=core._NOWIN | BELOW_NORMAL)
+        except OSError as e:
+            if getattr(e, "winerror", None) != BLOCKED or i == len(BLOCK_WAITS):
+                if getattr(e, "winerror", None) == BLOCKED:
+                    raise RuntimeError(f"{e} - Windows Smart App Control kept blocking the DeepLabCut python "
+                                       f"after {len(BLOCK_WAITS) + 1} tries; see SMART_APP_CONTROL.md") from e
+                raise
+            core.log(d, f"label: launch blocked by Smart App Control (try {i + 1}), retrying")
+
+
 def submit_label(d):
     t = rel(d)
-    core.set_status(d, stage="queued for labelling")
+    core.set_status(d, stage="queued for labelling", error=None)
 
     def run(progress):
         s = core.settings(); d_ = Path(d)
@@ -156,14 +217,19 @@ def submit_label(d):
                 cmd += ["--torch-dir", core.cuda_torch_dir()]
         core.log(d_, "label: " + " ".join(cmd))
         with open(d_ / "label_log.txt", "w", encoding="utf-8") as lf:
-            p = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT, creationflags=core._NOWIN | BELOW_NORMAL)
-            while p.poll() is None:
-                time.sleep(2)
-                if pf.exists():
+            p = launch_retrying(cmd, lf, d_, progress)
+            st = {"frac": 0, "msg": "starting DeepLabCut"}
+            try:
+                while p.poll() is None:
+                    time.sleep(1)
                     try:
-                        st = json.loads(pf.read_text(encoding="utf-8")); progress(st["frac"], st["msg"])
+                        st = json.loads(pf.read_text(encoding="utf-8"))
                     except (ValueError, KeyError, OSError):
                         pass
+                    progress(st.get("frac", 0), st.get("msg", ""))     # raises Cancelled when stopped
+            except BaseException:
+                p.kill(); p.wait()
+                raise
         if p.returncode:
             tail = (d_ / "label_log.txt").read_text(encoding="utf-8", errors="replace").strip().splitlines()[-3:]
             raise RuntimeError("auto-labelling failed: " + " | ".join(tail))

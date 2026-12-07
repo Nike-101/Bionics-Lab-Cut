@@ -144,9 +144,8 @@ class H(BaseHTTPRequestHandler):
         self.ok({"name": core.create_experiment(self.body()["name"])})
 
     def _busy_under(self, d):
-        r = jobs.rel(d) + "/"
-        if any((j["target"] + "/").startswith(r) for j in jobs.public() if j["status"] in ("queued", "running")):
-            raise ValueError("a job is still running for it - wait for it to finish (Jobs panel)")
+        """Before deleting: stop (not wait for) every job on it - queued jobs are dropped, running ones stop."""
+        jobs.stop_under(jobs.rel(d))
 
     def post_delete_subject(self):
         b = self.body(); d = core.subj_dir(b["exp"], b["sub"])
@@ -224,8 +223,11 @@ class H(BaseHTTPRequestHandler):
 
     def post_action(self):
         b = self.body(); d = self.rec(b); act = b["action"]
-        if act in ("convert", "label", "render", "numbered") and jobs.active(jobs.rel(d)):
-            raise ValueError("this recording already has a job running")
+        # Jobs on one recording run side by side; only the conversion must finish first (the others read video.mp4).
+        if act == "convert" and jobs.active(jobs.rel(d)):
+            raise ValueError("this recording is being processed; wait for it to finish")
+        if act in ("label", "render", "numbered") and jobs.active(jobs.rel(d), {"convert"}):
+            raise ValueError("this recording is still being converted; the next steps start by themselves")
         if act == "convert":
             jobs.start_pipeline(d)
         elif act == "label":
@@ -241,8 +243,7 @@ class H(BaseHTTPRequestHandler):
         elif act == "unapprove":
             core.set_status(d, stage="labelled")
         elif act == "delete":
-            if jobs.active(jobs.rel(d)):
-                raise ValueError("wait for the running job to finish")
+            self._busy_under(d)
             core.READER.forget(d / "video.mp4"); shutil.rmtree(d)
         else:
             raise ValueError("unknown action")

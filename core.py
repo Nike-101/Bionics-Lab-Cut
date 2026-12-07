@@ -379,9 +379,13 @@ def convert(d, progress=lambda f, m="": None):
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                              creationflags=_NOWIN | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0))
         tag = " on the GPU" if gpu else " on the CPU"
-        for line in p.stdout:
-            if line.startswith("frame=") and expect:
-                progress(min(.99, int(line.split("=")[1]) / expect), "converting frame " + line.split("=")[1].strip() + tag)
+        try:
+            for line in p.stdout:
+                if line.startswith("frame=") and expect:
+                    progress(min(.99, int(line.split("=")[1]) / expect), "converting frame " + line.split("=")[1].strip() + tag)
+        except BaseException:                       # the job was stopped (e.g. its recording is being deleted)
+            p.kill(); p.wait()
+            raise
         err = p.stderr.read(); p.wait()
         return p.returncode, err
 
