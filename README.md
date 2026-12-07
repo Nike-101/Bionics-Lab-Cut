@@ -11,16 +11,24 @@ Everything runs on this computer. The server only listens on 127.0.0.1, so other
 
 ## Setting it up on another computer
 
-Bionics Lab Cut is a local app: it runs on a Windows PC with an NVIDIA GPU, not on a website. This repository holds the app itself. Three things it uses are **not** included and must be copied from the lab separately:
-- the DeepLabCut hind-limb model (`hindlimb-refit4`)
-- the tracker scripts folder (`track_fixed_window.py`, `fixedcrop.py`, `posttrack.py`)
-- the gait toolkit folder (`gait_analysis.py`, `gait_stats.py`, …)
+Bionics Lab Cut is a local app: it runs on a Windows PC with an NVIDIA GPU, not on a website. Everything it needs is in this repository:
+
+| folder | what it is |
+|---|---|
+| (top level), `static/` | the app: server, job queues, labelling worker, web interface |
+| `model/hindlimb-refit4/` | the trained DeepLabCut hind-limb model (ResNet-50, best snapshot `snapshot-best-144.pt`, 95 MB) used for auto-tracking Hip, Knee, Ankle, MTP and Toe |
+| `tracker/` | the fixed-window tracker: `fixedcrop.py` (corridor window), `track_fixed_window.py` (two-pass tracking + QC), `posttrack.py` (cleanup rules) |
+| `gait_toolkit/` | the gait analysis scripts (angles, speeds, 0–100 % intervals, figures, statistics); see its own README |
+
+The app uses these folders by default. Only videos, labels and results stay out of the repository.
 
 Steps:
 1. Install Python 3.12, then `pip install -r requirements.txt` (ideally in a virtual environment).
-2. Have a DeepLabCut 3 (PyTorch) conda environment for the auto-labelling. For the GPU, its PyTorch must have CUDA; otherwise point `cuda_torch_dir` at a folder holding a CUDA build of PyTorch.
-3. Copy `settings.example.json` to `settings.json` and fill in the paths (see **Settings** below).
+2. Install a DeepLabCut 3 (PyTorch engine) conda environment for the auto-tracking, e.g. `conda create -n DEEPLABCUT python=3.11` then `pip install "deeplabcut>=3"`. For the GPU, install a CUDA build of PyTorch in that environment (from pytorch.org); or put one in a separate folder and set `cuda_torch_dir`.
+3. Copy `settings.example.json` to `settings.json`, then set `data_root` (where your data goes) and `dlc_python` (the `python.exe` of the DeepLabCut environment).
 4. Run `python app.py` and open http://127.0.0.1:8765, or use `desktop_app.pyw` for the desktop window.
+
+The model was trained on the 3840×2160 corridor side camera of the Harvard Bionics Lab rig (see **Limits**). Other setups will need their own model: train one with DeepLabCut on the same five joints and point `model` at it.
 
 ## GPU
 
@@ -114,9 +122,9 @@ Data folder: `settings.json → data_root`, by default `Documents\BionicsLabCut_
 | `label_workers` | recordings auto-labelled at the same time (default 2; each uses about 1.5-2 GB of GPU memory) |
 | `video_workers` | conversion / drawing jobs at the same time (default 3) |
 | `use_gpu` | true = CUDA decoding, NVENC encoding and CUDA labelling; false = CPU only |
-| `model` | DeepLabCut project used for labelling (default `outputs/hindlimb-refit4`) |
-| `tracker_dir` | folder with `track_fixed_window.py`, `fixedcrop.py`, `posttrack.py` |
-| `toolkit_dir` | gait toolkit used for the analysis |
+| `model` | DeepLabCut project used for labelling (default: `model/hindlimb-refit4` in this folder) |
+| `tracker_dir` | folder with `track_fixed_window.py`, `fixedcrop.py`, `posttrack.py` (default: `tracker/`) |
+| `toolkit_dir` | gait toolkit used for the analysis (default: `gait_toolkit/`) |
 | `first_frame_number` | number printed on the first frame (0, as in all earlier labelled videos; set 1 to count from 1) |
 | `default_fps` | frame rate used only when a recording has no timestamps file |
 

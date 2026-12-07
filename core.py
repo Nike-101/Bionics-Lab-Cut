@@ -25,10 +25,10 @@ WHA = APP.parent
 DEFAULTS = {
     "data_root": str(Path.home() / "Documents" / "BionicsLabCut_Data"),
     "dlc_python": str(Path.home() / "miniconda3" / "envs" / "DEEPLABCUT" / "python.exe"),
-    "cuda_torch_dir": str(WHA / "work" / "torch_cu130"),
-    "model": str(WHA / "outputs" / "hindlimb-refit4"),
-    "tracker_dir": str(WHA / "outputs" / "All_Videos_labeled_v2"),
-    "toolkit_dir": str(WHA / "gait_toolkit"),
+    "cuda_torch_dir": "",                                  # optional: folder with a CUDA build of PyTorch
+    "model": str(APP / "model" / "hindlimb-refit4"),       # the hind-limb model shipped in this repository
+    "tracker_dir": str(APP / "tracker"),
+    "toolkit_dir": str(APP / "gait_toolkit"),
     "first_frame_number": 0,
     "default_fps": 30,
     "port": 8765,

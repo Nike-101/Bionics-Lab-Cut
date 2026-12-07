@@ -1,0 +1,18 @@
+dataset: .
+num_joints: 5
+all_joints:
+- - 0
+- - 1
+- - 2
+- - 3
+- - 4
+all_joints_names:
+- Hip
+- Knee
+- Ankle
+- MTP
+- Toe
+net_type: resnet_50
+dataset_type: multi-animal-imgaug
+global_scale: 1.0
+scoremap_dir: test

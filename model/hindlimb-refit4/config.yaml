@@ -1,0 +1,93 @@
+config_version: 0
+Task: CorridorChamber
+scorer: fourrats
+date: Nov29
+multianimalproject: false
+identity: null
+project_path: .
+pose_config_path: null
+engine: pytorch
+video_sets:
+  .\videos\Trial_1.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\trial_2.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\trial_26.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\trial_27.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\trial_28.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\trial_29.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\trial_3.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\trial_31.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\trial_4.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\trial_5.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\trial_9.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\trial_6.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\Gro_base_new.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\Gro_stim_new.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\heck_base_new.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\heck_stim_new.mp4:
+    crop: 0, 256, 0, 256
+  .\videos\fix_round2.mp4:
+    crop: 0, 256, 0, 256
+bodyparts:
+- Hip
+- Knee
+- Ankle
+- MTP
+- Toe
+individuals:
+- individual_1
+uniquebodyparts: []
+multianimalbodyparts: []
+start: 0.0
+stop: 1.0
+numframes2pick: 20
+skeleton:
+- - Hip
+  - Knee
+- - Knee
+  - Ankle
+- - Ankle
+  - MTP
+- - MTP
+  - Toe
+skeleton_color: black
+pcutoff: 0.3
+dotsize: 12
+alphavalue: 0.7
+colormap: rainbow
+TrainingFraction:
+- 0.94
+iteration: 0
+default_net_type: resnet_50
+default_augmenter: default
+default_track_method: null
+snapshotindex: -1
+detector_snapshotindex: -1
+batch_size: 8
+detector_batch_size: 1
+cropping: false
+x1: 0
+x2: 640
+y1: 277
+y2: 624
+corner2move2:
+- 50
+- 50
+move2corner: true
+SuperAnimalConversionTables: null
+resnet: null
+croppedtraining: null

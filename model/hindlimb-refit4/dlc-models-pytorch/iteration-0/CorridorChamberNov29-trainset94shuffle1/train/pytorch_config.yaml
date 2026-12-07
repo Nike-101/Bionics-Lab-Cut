@@ -1,0 +1,166 @@
+# Config schema version. Do not edit manually.
+config_version: 0
+model:
+  backbone:
+    freeze_bn_stats: false
+    freeze_bn_weights: false
+    model_name: resnet50_gn
+    output_stride: 16
+    type: ResNet
+  heads:
+    bodypart:
+      criterion:
+        heatmap:
+          type: WeightedMSECriterion
+          weight: 1.0
+        locref:
+          type: WeightedHuberCriterion
+          weight: 0.05
+      heatmap_config:
+        channels:
+        - 2048
+        - 5
+        kernel_size:
+        - 3
+        strides:
+        - 2
+      locref_config:
+        channels:
+        - 2048
+        - 10
+        kernel_size:
+        - 3
+        strides:
+        - 2
+      predictor:
+        apply_sigmoid: false
+        clip_scores: true
+        location_refinement: true
+        locref_std: 7.2801
+        type: HeatmapPredictor
+      target_generator:
+        generate_locref: true
+        gradient_masking: false
+        heatmap_mode: KEYPOINT
+        locref_std: 7.2801
+        num_heatmaps: 5
+        pos_dist_thresh: 17
+        type: HeatmapGaussianGenerator
+      type: HeatmapHead
+      weight_init: normal
+  backbone_output_channels: 2048
+  neck:
+  pose_model:
+net_type: resnet_50
+method: bu
+device: auto
+metadata:
+  project_path: .
+  pose_config_path: .\dlc-models-pytorch\iteration-0\CorridorChamberNov29-trainset94shuffle1\train\pytorch_config.yaml
+  bodyparts:
+  - Hip
+  - Knee
+  - Ankle
+  - MTP
+  - Toe
+  unique_bodyparts: []
+  individuals:
+  - individual_1
+  with_identity:
+data:
+  bbox_margin: 20
+  colormode: RGB
+  gen_sampling:
+  inference:
+    resize:
+    longest_max_size:
+    hflip:
+    affine:
+    random_bbox_transform:
+    crop_sampling:
+    hist_eq: false
+    motion_blur: false
+    covering:
+    elastic_transform:
+    grayscale:
+    gaussian_noise:
+    auto_padding:
+    normalize_images: true
+    scale_to_unit_range: false
+    top_down_crop:
+    collate:
+  train:
+    resize:
+    longest_max_size:
+    hflip:
+    affine:
+      p: 0.5
+      rotation: 10
+      scaling:
+      - 0.9
+      - 1.1
+      translation: 0
+    random_bbox_transform:
+    crop_sampling:
+    hist_eq: false
+    motion_blur: true
+    covering:
+    elastic_transform:
+    grayscale:
+    gaussian_noise: 12.75
+    auto_padding:
+    normalize_images: true
+    scale_to_unit_range: false
+    top_down_crop:
+    collate:
+  loader:
+runner:
+  type: PoseTrainingRunner
+  gpus:
+  device: auto
+  key_metric: test.mAP
+  key_metric_asc: true
+  eval_interval: 2
+  optimizer:
+    type: AdamW
+    params:
+      lr: 8e-05
+  scheduler:
+  snapshots:
+    max_snapshots: 5
+    save_epochs: 2
+    save_optimizer_state: false
+  snapshot_prefix:
+  load_scheduler_state_dict: true
+  load_weights_only:
+train_settings:
+  batch_size: 4
+  dataloader_workers: 0
+  dataloader_pin_memory: false
+  display_iters: 80
+  epochs: 20
+  seed: 42
+  weight_init:
+inference:
+  multithreading:
+    enabled: true
+    queue_length: 4
+    timeout: 30.0
+  compile:
+    enabled: false
+    backend: inductor
+  autocast:
+    enabled: false
+  conditions:
+  snapshot:
+  eval:
+    mode: all
+    pcutoff: 0.6
+    comparison_bodyparts: all
+    per_keypoint_evaluation: false
+    force_multi_animal: false
+  output_dir:
+logger:
+with_center_keypoints: false
+detector:
+resume_training_from:
