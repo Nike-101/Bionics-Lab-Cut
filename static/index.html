@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bionics Lab Cut</title>
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/static/favicon.png" alt="" class="brandicon">Bionics Lab Cut <span>hind-limb gait analysis</span></div>
+  <label class="expsel">Experiment
+    <select id="expSelect"></select>
+  </label>
+  <button class="ghost" id="newExpBtn">+ New experiment</button>
+  <button class="ghost" id="delExpBtn" title="Delete the selected experiment">Delete experiment</button>
+  <div class="spacer"></div>
+  <div class="gputag" id="gpuTag"></div>
+  <div class="root" id="dataRoot"></div>
+  <button class="ghost" id="jobsBtn">Jobs <span id="jobsBadge" class="badge hidden">0</span></button>
+</header>
+<div id="offline" class="offline hidden">Bionics Lab Cut is not running. Start it from the Desktop shortcut (keep its black window open), then try again.</div>
+<div class="layout">
+  <aside>
+    <div class="aside-title">Subjects</div>
+    <div id="subjectList"></div>
+    <form id="newSubjectForm" class="newsub">
+      <input id="newSubjectName" placeholder="Rat name (e.g. Alia)" required>
+      <button>Create</button>
+    </form>
+    <div class="aside-sep"></div>
+    <a class="nav-overview" id="overviewLink" href="#">All subjects overview</a>
+    <div class="lablogo"><img src="/static/hbl_logo.png" alt="Harvard Bionics Lab"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="jobsPanel" class="jobs hidden">
+  <div class="jobs-head"><b>Background jobs</b><button class="ghost small" id="jobsClose">close</button></div>
+  <div id="jobsList"></div>
+</div>
+<div id="lightbox" class="lightbox hidden"><img id="lightboxImg" alt=""></div>
+<div id="modal" class="modal hidden"></div>
+<div id="toast" class="toast hidden"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

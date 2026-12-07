@@ -1,0 +1,14 @@
+{
+  "data_root": "C:/Users/YOU/Documents/BionicsLabCut_Data",
+  "dlc_python": "C:/Users/YOU/miniconda3/envs/DEEPLABCUT/python.exe",
+  "model": "C:/path/to/hindlimb-refit4",
+  "tracker_dir": "C:/path/to/All_Videos_labeled_v2",
+  "toolkit_dir": "C:/path/to/gait_toolkit",
+  "cuda_torch_dir": "C:/path/to/torch_cu130",
+  "first_frame_number": 0,
+  "default_fps": 30,
+  "port": 8765,
+  "use_gpu": true,
+  "label_workers": 2,
+  "video_workers": 3
+}

@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# machine-specific paths: copy settings.example.json to settings.json
+settings.json
+*.partial.*
+*_progress.json

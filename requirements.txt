@@ -1,0 +1,7 @@
+# dashboard / server environment (auto-labelling runs separately in a DeepLabCut 3 environment)
+numpy
+pandas
+opencv-python
+imageio-ffmpeg
+matplotlib
+scipy
